@@ -1,0 +1,17 @@
+[
+  {
+    "id": "care_gap_annual_wellness",
+    "name": "Annual Wellness Visit Due",
+    "description": "Member is overdue for annual wellness visit.",
+    "defaultGenericMessage": "Your annual wellness visit is due. Please schedule an appointment.",
+    "recommendedAction": "Book annual wellness visit with in-network PCP."
+  },
+  {
+    "id": "elevated_a1c",
+    "name": "Elevated A1C",
+    "description": "Recent A1C result indicates higher than normal levels.",
+    "defaultGenericMessage": "Your recent lab results suggest it may be time to review your diabetes care plan.",
+    "recommendedAction": "Schedule follow-up visit with PCP/endocrinologist."
+  }
+]
+

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "M12345",
+    "name": "Sarah Thompson",
+    "age": 38,
+    "risk_level": 2,
+    "conditions": ["diabetes_type2", "hyperlipidemia"]
+  },
+  {
+    "id": "M67890",
+    "name": "Rahul Verma",
+    "age": 45,
+    "risk_level": 3,
+    "conditions": ["msk_back_pain"]
+  }
+]
+

@@ -1,0 +1,21 @@
+fastapi
+uvicorn[standard]
+pydantic
+python-dotenv
+
+# For preference engine (optional but recommended)
+pandas
+numpy
+scikit-learn
+lightgbm
+
+# For CSV + JSON handling
+python-dateutil
+
+# For LLM integration (optional)
+openai
+
+# For development utilities
+black
+
+llama-cpp-python
