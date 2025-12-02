@@ -8,13 +8,16 @@ from services.interaction_service import InteractionService
 from models.preference_engine import PreferenceEngine
 from models.message_generator import MessageGenerator
 
+from llm.factory import create_llm_client
+
 app = FastAPI(title="Apree Personalization Copilot")
 
 member_service = MemberService()
 trigger_service = TriggerService()
 interaction_service = InteractionService()
 preference_engine = PreferenceEngine()
-message_generator = MessageGenerator()
+llm_client = create_llm_client()
+message_generator = MessageGenerator(llm_client)
 
 class PersonalizeRequest(BaseModel):
     member_id: str
@@ -40,7 +43,13 @@ def personalize(req: PersonalizeRequest) -> Dict:
 
     email_events = interaction_service.get_email_events_for_member(req.member_id)
 
-    preferences = preference_engine.infer(member, email_events, trigger)
+    pref_result = preference_engine.infer(member, email_events, trigger)
+    if isinstance(pref_result, dict) and "preferences" in pref_result:
+        preferences = pref_result["preferences"]
+        shap_explanation = pref_result.get("shap_explanation")
+    else:
+        preferences = pref_result
+        shap_explanation = None
     personalized_message = message_generator.generate(member, trigger, preferences)
     generic_message = trigger["defaultGenericMessage"]
 
