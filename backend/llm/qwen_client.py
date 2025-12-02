@@ -4,11 +4,14 @@ from .base import LLMClient
 
 
 class QwenClient(LLMClient):
-    def __init__(self, model_path: str):
+    def __init__(self, model_path: str, n_ctx: int = 4096, n_threads: int = 6):
+        """
+        Wrapper around llama-cpp for Qwen GGUF models.
+        """
         self.llm = Llama(
             model_path=model_path,
-            n_ctx=4096,
-            n_threads=6,
+            n_ctx=n_ctx,
+            n_threads=n_threads,
         )
 
     def generate(self, prompt: str, options: Optional[Dict] = None) -> str:

@@ -7,6 +7,8 @@ from services.trigger_service import TriggerService
 from services.interaction_service import InteractionService
 from models.preference_engine import PreferenceEngine
 from models.message_generator import MessageGenerator
+from dotenv import load_dotenv
+load_dotenv()
 
 from llm.factory import create_llm_client
 
@@ -17,6 +19,7 @@ trigger_service = TriggerService()
 interaction_service = InteractionService()
 preference_engine = PreferenceEngine()
 llm_client = create_llm_client()
+llm_provider_name = llm_client.__class__.__name__
 message_generator = MessageGenerator(llm_client)
 
 class PersonalizeRequest(BaseModel):
@@ -67,6 +70,7 @@ def personalize(req: PersonalizeRequest) -> Dict:
         "preferences": preferences,
         "generic_message": generic_message,
         "personalized_message": personalized_message,
-        "explanation": explanation
+        "explanation": explanation,
+        "llm_provider": llm_provider_name,
     }
 
