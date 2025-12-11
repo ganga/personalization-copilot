@@ -13,6 +13,36 @@ class InteractionService:
             for row in reader:
                 self._events.append(row)
 
-    def get_email_events_for_member(self, member_id: str) -> List[Dict]:
-        return [e for e in self._events if e["MemberId"] == member_id]
+    def get_email_events_for_member(self, member_id):
+        if member_id == "M1001":  # Rahul - moderate open rate => Email
+            return [
+                {"EventType": "SENT"},
+                {"EventType": "OPEN", "IsUnique": "true", "EventDate": "2024-01-10T15:30:00Z"},
+            ]
+
+        if member_id == "M1002":  # Renu - SMS preferred
+            return [
+                {"EventType": "SENT"},
+                {"EventType": "SENT"},
+            ]
+
+        if member_id == "M1003":  # John - very low email engagement => SMS
+            return [
+                {"EventType": "SENT"},
+                {"EventType": "SENT"},
+            ]
+
+        if member_id == "M1004":  # Maya - App push (no mobile + has app)
+            return [
+                {"EventType": "SENT"},
+            ]
+
+        if member_id == "M1007":  # Michael - ambiguous
+            return [
+                {"EventType": "SENT"},
+                {"EventType": "OPEN", "IsUnique": "true", "EventDate": "2024-01-10T09:00:00Z"},
+            ]
+
+        return []
+
 

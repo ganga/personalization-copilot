@@ -1,17 +1,72 @@
 [
   {
-    "id": "M12345",
-    "name": "Sarah Thompson",
+    "id": "M1001",
+    "name": "Rahul Verma",
     "age": 38,
     "risk_level": 2,
-    "conditions": ["diabetes_type2", "hyperlipidemia"]
+    "conditions": ["diabetes_type2"],
+    "has_mobile": true,
+    "has_app": true,
+    "preferred_channel": null
   },
   {
-    "id": "M67890",
-    "name": "Rahul Verma",
-    "age": 45,
+    "id": "M1002", 
+    "name": "Renu Sharma",
+    "age": 44,
     "risk_level": 3,
-    "conditions": ["msk_back_pain"]
+    "conditions": ["hypertension", "diabetes_type2"],
+    "has_mobile": true,
+    "has_app": false,
+    "preferred_channel": "sms"  
+  },
+  {
+    "id": "M1003",
+    "name": "John Peterson",
+    "age": 61,
+    "risk_level": 4,
+    "conditions": ["cad", "hyperlipidemia"],
+    "has_mobile": true,
+    "has_app": false,
+    "preferred_channel": null
+  },
+  {
+    "id": "M1004",
+    "name": "Maya Iyer",
+    "age": 29,
+    "risk_level": 1,
+    "conditions": ["migraine"],
+    "has_mobile": false,
+    "has_app": true,  
+    "preferred_channel": null
+  },
+  {
+    "id": "M1005",
+    "name": "Carlos López",
+    "age": 50,
+    "risk_level": 1,
+    "conditions": ["asthma"],
+    "has_mobile": true,
+    "has_app": true,
+    "preferred_channel": "email"
+  },
+  {
+    "id": "M1006",
+    "name": "Linda Chu",
+    "age": 33,
+    "risk_level": 2,
+    "conditions": ["prediabetes"],
+    "has_mobile": true,
+    "has_app": true,
+    "preferred_channel": null
+  },
+  {
+    "id": "M1007",
+    "name": "Michael Brown",
+    "age": 47,
+    "risk_level": 3,
+    "conditions": ["back_pain", "obesity"],
+    "has_mobile": true,
+    "has_app": true,
+    "preferred_channel": null
   }
 ]
-

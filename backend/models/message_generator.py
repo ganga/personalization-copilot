@@ -27,9 +27,9 @@ class MessageGenerator:
                 }
               }
         """
-        name = member.get("name", "there")
+        full_name = member.get("name", "there")
         conditions = ", ".join(member.get("conditions", []))
-        risk = member.get("risk_level", "unknown")
+        risk = member.get("risk_level", 1)
 
         tone = preferences["tone"]
         length = preferences["length"]
@@ -39,69 +39,101 @@ class MessageGenerator:
         trigger_desc = trigger.get("description", "")
         action = trigger.get("recommendedAction", "")
 
+        # Strong, instruction-style prompt for open-source LLMs
         prompt = f"""
-You are helping a healthcare navigation platform craft a personalized outreach message.
+You are an assistant helping a healthcare navigation platform craft a personalized outreach message.
 
-Member:
-- First name: {name}
-- Conditions: {conditions or "not specified"}
-- Risk level: {risk}
+### MEMBER
+First name: {full_name}
+Conditions: {conditions or "None"}
+Risk level: {risk}
 
-Trigger:
-- {trigger_desc}
-- Recommended action: {action}
+### TRIGGER
+Description: {trigger_desc}
+Recommended action: {action}
 
-Communication preferences:
-- Tone: {tone}
-- Length: {length}
-- Channel: {channel}
-- Motivation style: {motivation}
+### PREFERENCES
+Tone: {tone}
+Length: {length}
+Channel: {channel}
+Motivation style: {motivation}
 
-Constraints:
+### CONSTRAINTS
 - Use only the member's first name.
 - Be supportive and non-alarming.
 - Do not diagnose or offer medical treatment.
 - Encourage a clear, appropriate next step.
 - Keep it suitable for {channel} delivery.
 
+### OUTPUT
 Write ONE {length} message in a {tone} tone, following the preferences above.
-Reply only with the message content, without any explanation.
+Reply ONLY with the final message text, without any explanation, labels, markdown, or code.
 """
 
         raw_text = self.llm.generate(prompt)
 
         if channel == "email":
-            # Return subject + structured body
-            return self._format_email_structured(raw_text, name, trigger)
+            return self._format_email_structured(
+                raw_text,
+                full_name=full_name,
+                trigger=trigger,
+                trigger_desc=trigger_desc,
+                action=action,
+            )
         else:
-            # For SMS / app, return flat text body that clients can format as they wish
-            return {"body": {"text": self._clean_llm_output(raw_text)}}
+            cleaned = self._clean_llm_output(
+                raw_text,
+                full_name=full_name,
+                trigger_desc=trigger_desc,
+                action=action,
+            )
+            return {"body": {"text": cleaned}}
 
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
 
-    def _clean_llm_output(self, text: str) -> str:
+    def _clean_llm_output(
+        self,
+        text: str,
+        full_name: str,
+        trigger_desc: str,
+        action: str,
+    ) -> str:
         """
-        Removes:
-          - Chat artifacts (Reply in English., Assistant:, <|im_sep|>, etc.)
-          - Sample message wrappers
+        Aggressively cleans LLM output:
+          - Removes code blocks and headings like '### MESSAGE'
+          - Strips 'Subject:' lines
+          - Removes duplicate greetings / signatures (we add our own)
+          - If there are multiple email-like blocks, keep the last
         """
         if not text:
             return ""
 
         t = text.strip()
+        first_name = (full_name or "").split()[0] or "there"
 
-        # Remove chat tokens like <|im_sep|>, <|im_start|>, <|im_end|>
+        # 1) Remove code blocks ```...```
+        t = re.sub(r"```.*?```", "", t, flags=re.DOTALL).strip()
+
+        # 2) Remove chat tokens like <|im_sep|>, <|im_start|>, <|im_end|>
         t = re.sub(r"<\|im_.*?\|>", "", t)
 
-        # Remove role prefixes like "Assistant:" or "User:"
+        # 3) Remove headings like "### MESSAGE ..."
+        t = re.sub(
+            r"^#+\s*message\b[:\s-]*",
+            "",
+            t,
+            flags=re.IGNORECASE,
+        ).strip()
+
+        # 4) Remove leading role prefixes like "Assistant:" or "User:"
         t = re.sub(r"^(assistant|user)\s*:\s*", "", t, flags=re.IGNORECASE)
 
-        # Remove "Reply in English." or similar
+        # 5) Remove "Reply in English." or similar boilerplate
         t = re.sub(r"^Reply in [A-Za-z]+\.\s*", "", t, flags=re.IGNORECASE)
 
-        # Remove "Here's a sample message ..." prefix if present
+        # 6) Remove "Here's a sample message ..." wrappers
         t = re.sub(
             r"^here( is|'s) a sample message[^:]*:\s*",
             "",
@@ -109,74 +141,83 @@ Reply only with the message content, without any explanation.
             flags=re.IGNORECASE | re.DOTALL,
         )
 
-        return t.strip()
+        # 7) Remove all Subject: lines (sometimes it prints multiple emails)
+        t = re.sub(r"(?i)^subject:.*$", "", t, flags=re.MULTILINE).strip()
+
+        # 8) If the model used a "Message:" label, keep only what comes after it
+        if re.search(r"(?i)message\s*:", t):
+            parts = re.split(r"(?i)message\s*:\s*", t, maxsplit=1)
+            t = parts[-1].strip()
+
+        # 9) Split into blocks by blank lines; if multiple, keep the last block
+        blocks = [b.strip() for b in re.split(r"\n\s*\n", t) if b.strip()]
+        if blocks:
+            t = blocks[-1]
+
+        # 10) Remove greeting inside the text (we add our own greeting)
+        greeting_re = rf"(?i)^hi\s+{re.escape(first_name)}[,\s!]*"
+        t = re.sub(greeting_re, "", t).strip()
+
+        # 11) Remove common sign-offs the model may have added
+        signoff_patterns = [
+            r"(?i)best regards,?",
+            r"(?i)best,",
+            r"(?i)sincerely,?",
+            r"(?i)thanks,?",
+            r"(?i)thank you,?",
+        ]
+        for pat in signoff_patterns:
+            t = re.sub(pat, "", t).strip()
+
+        # 12) Collapse excessive blank lines
+        t = re.sub(r"\n{3,}", "\n\n", t).strip()
+
+        return t
 
     def _format_email_structured(
-        self, raw_text: str, first_name: str, trigger: Dict
+        self,
+        raw_text: str,
+        full_name: str,
+        trigger: Dict,
+        trigger_desc: str,
+        action: str,
     ) -> Dict[str, Any]:
         """
         Build a structured email body:
-        - greeting: "Hi Rahul,"
-        - paragraphs: ["...", "..."]
+        - greeting: "Hi <first name>,"
+        - paragraphs: ["...", ...]
         - signature: ["Best regards,", "The Care Team"]
         """
-        cleaned = self._clean_llm_output(raw_text)
+        cleaned = self._clean_llm_output(
+            raw_text,
+            full_name=full_name,
+            trigger_desc=trigger_desc,
+            action=action,
+        )
 
-        # Split into lines and remove empty lines
-        lines = [line.strip() for line in cleaned.splitlines() if line.strip()]
+        if not cleaned:
+            # Very defensive fallback if the model returns nothing usable
+            cleaned = (
+                "I wanted to follow up on your recent results and suggest scheduling "
+                "a visit with your doctor to review your care plan."
+            )
 
-        # Remove any remaining chat tokens accidentally left
-        lines = [re.sub(r"<\|im_.*?\|>", "", line).strip() for line in lines]
+        # Split into paragraphs by blank lines
+        parts = [p.strip() for p in re.split(r"\n\s*\n", cleaned) if p.strip()]
+        if not parts:
+            parts = [cleaned.strip()]
 
-        # Remove role markers like "Assistant:" or "User:" at the start of a line
-        lines = [
-            re.sub(r"^(assistant|user)\s*:\s*", "", line, flags=re.IGNORECASE)
-            for line in lines
-        ]
+        # If there are multiple blocks, keep only the first as main paragraph
+        paragraphs = [parts[0]]
 
-        # Final cleanup: remove empty or whitespace-only lines
-        lines = [line for line in lines if line]
+        # Remove embedded greeting from first paragraph if still present
+        first_name = (full_name or "").split()[0] or "there"
+        greeting_re = rf"(?i)^hi\s+{re.escape(first_name)}[,\s!]*"
+        paragraphs = [re.sub(greeting_re, "", p).strip() for p in paragraphs]
 
-        greeting: str | None = None
-        signature_lines: List[str] = []
-
-        # --- Detect & remove LLM greeting on first line ---
-        if lines and re.match(r"^(hi|hello|dear)\b", lines[0], flags=re.IGNORECASE):
-            greeting = lines[0]
-            lines = lines[1:]  # Remove LLM greeting; we will use our own
-
-        # --- Detect signatures at end ---
-        if lines:
-            last = lines[-1].lower()
-            if any(kw in last for kw in ["regards", "sincerely", "care team"]):
-                signature_lines.append(lines[-1])
-                lines = lines[:-1]
-
-        # Our greeting overrides any LLM one
-        if greeting is None:
-            greeting = f"Hi {first_name},"
-
-        # Normalize signature into array
-        if not signature_lines:
-            signature_lines = ["Best regards,", "The Care Team"]
-        else:
-            # Split single-line signature if it contains newlines
-            signature_lines = signature_lines[0].split("\n")
-
-        # --- Remove any leftover lines that look like greetings inside paragraphs ---
-        GREETING_PATTERN = r"^(hi|hello|dear)\b"
-        lines = [
-            line
-            for line in lines
-            if not re.match(GREETING_PATTERN, line, flags=re.IGNORECASE)
-        ]
-
-        # --- Remove any lines that start with 'Assistant:' (defensive) ---
-        lines = [line for line in lines if not line.lower().startswith("assistant:")]
-
-        paragraphs = lines[:]  # final sanitized paragraphs
-
-        subject = self._build_subject(first_name, trigger)
+        greeting = f"Hi {first_name},"
+        signature_lines = ["Best regards,", "The Care Team"]
+        subject = self._build_subject(full_name, trigger)
 
         return {
             "subject": subject,
@@ -187,10 +228,12 @@ Reply only with the message content, without any explanation.
             },
         }
 
-    def _build_subject(self, first_name: str, trigger: Dict) -> str:
+    def _build_subject(self, full_name: str, trigger: Dict) -> str:
         """
         Build a subject line based on trigger context.
+        Uses first name for personalization.
         """
+        first_name = (full_name or "").split()[0] or "There"
         trigger_name = (trigger.get("name") or "").lower()
 
         if "a1c" in trigger_name:
@@ -199,4 +242,3 @@ Reply only with the message content, without any explanation.
             return f"{first_name}, let’s schedule your annual wellness visit"
 
         return f"{first_name}, a quick check-in about your health"
-

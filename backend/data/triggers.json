@@ -1,17 +1,44 @@
 [
   {
-    "id": "care_gap_annual_wellness",
-    "name": "Annual Wellness Visit Due",
-    "description": "Member is overdue for annual wellness visit.",
-    "defaultGenericMessage": "Your annual wellness visit is due. Please schedule an appointment.",
-    "recommendedAction": "Book annual wellness visit with in-network PCP."
-  },
-  {
     "id": "elevated_a1c",
     "name": "Elevated A1C",
     "description": "Recent A1C result indicates higher than normal levels.",
-    "defaultGenericMessage": "Your recent lab results suggest it may be time to review your diabetes care plan.",
+    "defaultGenericMessage": "Your recent lab results suggest reviewing your diabetes care plan.",
     "recommendedAction": "Schedule follow-up visit with PCP/endocrinologist."
+  },
+  {
+    "id": "annual_wellness_due",
+    "name": "Annual Wellness Visit Due",
+    "description": "Preventive care visit is overdue.",
+    "defaultGenericMessage": "You're due for your annual preventive care visit.",
+    "recommendedAction": "Schedule your annual wellness visit."
+  },
+  {
+    "id": "statin_due",
+    "name": "Statin Therapy Recommendation",
+    "description": "Clinical guidelines recommend statin therapy based on your last lipid panel.",
+    "defaultGenericMessage": "Based on your cholesterol values, a statin may be recommended.",
+    "recommendedAction": "Discuss statin therapy with your PCP."
+  },
+  {
+    "id": "flu_shot_season",
+    "name": "Flu Shot Reminder",
+    "description": "Flu season is here. Getting vaccinated can help protect you.",
+    "defaultGenericMessage": "It's time for your annual flu shot.",
+    "recommendedAction": "Schedule a flu vaccine appointment."
+  },
+  {
+    "id": "back_pain_support",
+    "name": "Back Pain Care Recommendation",
+    "description": "We noticed recurring back pain events.",
+    "defaultGenericMessage": "There are treatments that can help with your back pain.",
+    "recommendedAction": "Schedule a physical therapy evaluation."
+  },
+  {
+    "id": "high_bp_followup",
+    "name": "High Blood Pressure Follow-Up Needed",
+    "description": "Recent blood pressure readings are above normal.",
+    "defaultGenericMessage": "Your recent BP readings suggest a follow-up may help.",
+    "recommendedAction": "Schedule a follow-up BP consultation."
   }
 ]
-
